@@ -299,6 +299,21 @@
   .vo-todo{margin:0;padding-left:20px;line-height:1.8;}
   @media (max-width:900px){.vo-bubble{display:none;}.vo-report{padding:14px;}}
 </style>
+<style>
+/* ============ TEMA BIRU MALAM (hanya di layar; hasil cetak faktur tidak berubah) ============ */
+@media screen{
+  :root{--bg:#F3F6FB;--line:#D8E0EC;--ink:#14213A;--graphite:#0B1630;--graphite-soft:#17264A;
+        --accent:#2563C9;--accent-dark:#1B4FA8;--accent-tint:#E3EDFC;}
+  body{background:radial-gradient(circle at 100% 0%,rgba(37,99,201,.14),transparent 45%),
+       radial-gradient(circle at 25% 100%,rgba(37,99,201,.09),transparent 40%),var(--bg);min-height:100vh;}
+  .sidebar{background:radial-gradient(circle at 20% 0%,rgba(47,128,237,.45),transparent 45%),
+       radial-gradient(circle at 90% 100%,rgba(47,128,237,.22),transparent 40%),var(--graphite);}
+  nav button:hover{background:rgba(255,255,255,.08);}
+  nav button.active,nav button.active .nav-num{color:#fff;}
+  .sidebar-foot{color:#8393B5;border-top-color:#24345C;}
+  .vo-bar button,.btn-accent,.btn-primary{color:#fff;}
+}
+</style>
 </head>
 <body>
 
