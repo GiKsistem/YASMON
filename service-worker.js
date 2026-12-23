@@ -4,7 +4,7 @@
 // transaksi. Data transaksi tetap harus disimpan lewat tombol
 // "Download Backup (.json)" di menu Pengaturan aplikasi.
 
-const CACHE_NAME = 'yasmon-pos-cache-v1';
+const CACHE_NAME = 'yasmon-pos-cache-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -36,6 +36,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+  if (req.url.endsWith('.mp4')) return; // video diambil langsung oleh browser, tidak di-cache
 
   const isHTML = req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html');
 

@@ -282,7 +282,7 @@
   main:has(#view-virtualoffice.active){max-width:none;padding:0;min-width:0;}
   .vo-stage{position:relative;background:#000;line-height:0;}
   .vo-stage video{width:100%;aspect-ratio:16/9;height:auto;display:block;}
-  .vo-bubble{position:absolute;transform:translate(-50%,-100%);line-height:1.35;background:#fff;color:var(--ink);border:2px solid var(--accent);border-radius:12px;padding:8px 12px;font-size:13px;width:max-content;max-width:230px;box-shadow:0 6px 18px rgba(0,0,0,.25);}
+  .vo-bubble{position:absolute;transform:translate(-50%,0);line-height:1.35;background:#fff;color:var(--ink);border:2px solid var(--accent);border-radius:12px;padding:8px 12px;font-size:13px;width:max-content;max-width:230px;box-shadow:0 6px 18px rgba(0,0,0,.25);}
   .vo-bubble[hidden]{display:none;}
   .vo-bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:16px 24px;background:var(--graphite);color:#EFEDE6;}
   .vo-bar button{background:var(--accent);color:#14181C;border:0;border-radius:8px;padding:12px 28px;font:600 15px var(--body);cursor:pointer;}
@@ -4833,9 +4833,9 @@ document.getElementById('pengeluaran-table').addEventListener('click', async e=>
   }
 
   const bicara = [
-    ['Mei Mei', 28, 30, 'Saya kumpulkan omset, piutang, stok, hutang supplier, dan saldo.'],
-    ['Ciu Ciu', 48, 30, 'Saya cek penjualan per bulan, jatuh tempo, toko, dan stok.'],
-    ['Nathaniel', 72, 23, 'Saya ringkas jadi laporan untuk Bapak/Ibu.']
+    ['Mei Mei', 67, 29, 'Saya kumpulkan omset, piutang, stok, hutang supplier, dan saldo.'],
+    ['Ciu Ciu', 80, 29, 'Saya cek penjualan per bulan, jatuh tempo, toko, dan stok.'],
+    ['Nathaniel', 25, 30, 'Saya ringkas jadi laporan untuk Bapak/Ibu.']
   ];
 
   $('vo-meeting').addEventListener('click', async ()=>{
