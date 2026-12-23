@@ -4,7 +4,7 @@
 // transaksi. Data transaksi tetap harus disimpan lewat tombol
 // "Download Backup (.json)" di menu Pengaturan aplikasi.
 
-const CACHE_NAME = 'yasmon-pos-cache-v4';
+const CACHE_NAME = 'yasmon-pos-cache-v5';
 const APP_SHELL = [
   './',
   './index.html',
@@ -36,7 +36,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
-  if (req.url.endsWith('.mp4')) return; // video diambil langsung oleh browser, tidak di-cache
+  if (req.url.endsWith('.mp4')) { // video disimpan di HP supaya pembukaan berikutnya cepat
+    event.respondWith(videoDariCache(event));
+    return;
+  }
 
   const isHTML = req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html');
 
@@ -66,3 +69,31 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+
+// Pertama kali: video diputar dari internet sambil disimpan. Berikutnya: diambil dari HP.
+// Browser meminta video per potongan (Range), jadi potongannya dibuat dari file simpanan.
+async function videoDariCache(event) {
+  const req = event.request;
+  const cache = await caches.open(CACHE_NAME);
+  const simpanan = await cache.match(req.url);
+  if (!simpanan) {
+    event.waitUntil(
+      fetch(req.url).then((res) => (res.status === 200 ? cache.put(req.url, res) : null)).catch(() => {})
+    );
+    return fetch(req);
+  }
+  const range = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || '');
+  if (!range || (!range[1] && !range[2])) return simpanan;
+  const blob = await simpanan.blob();
+  const awal = range[1] ? Number(range[1]) : Math.max(0, blob.size - Number(range[2]));
+  const akhir = range[1] && range[2] ? Math.min(Number(range[2]), blob.size - 1) : blob.size - 1;
+  return new Response(blob.slice(awal, akhir + 1), {
+    status: 206,
+    headers: {
+      'Content-Type': 'video/mp4',
+      'Content-Range': `bytes ${awal}-${akhir}/${blob.size}`,
+      'Content-Length': String(akhir - awal + 1),
+      'Accept-Ranges': 'bytes'
+    }
+  });
+}
