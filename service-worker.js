@@ -4,7 +4,7 @@
 // transaksi. Data transaksi tetap harus disimpan lewat tombol
 // "Download Backup (.json)" di menu Pengaturan aplikasi.
 
-const CACHE_NAME = 'yasmon-pos-cache-v5';
+const CACHE_NAME = 'yasmon-pos-cache-v6';
 const APP_SHELL = [
   './',
   './index.html',
@@ -61,8 +61,10 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached;
       return fetch(req)
         .then((res) => {
-          const resClone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
+          if (res.ok || res.type === 'opaque') { // jangan simpan balasan "file tidak ditemukan"
+            const resClone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
+          }
           return res;
         })
         .catch(() => cached);
