@@ -4873,9 +4873,9 @@ document.getElementById('pengeluaran-table').addEventListener('click', async e=>
       d.diam.length ? `Hubungi <b>${d.diam.length} toko</b> yang tidak order lebih dari 60 hari.` : 'Tidak ada toko yang berhenti order lebih dari 60 hari.',
       d.pesan.length ? `Pesan <b>${d.pesan.length} barang</b> yang stoknya di bawah rata-rata penjualan sebulan.` : 'Stok cukup, belum ada barang yang perlu dipesan.'
     ];
-    let h = `<div class="panel"><h3>Ringkasan Nathaniel<small>${new Date().toLocaleString('id-ID',{dateStyle:'long',timeStyle:'short'})}</small></h3><ul class="vo-todo">${todo.map(t=>'<li>'+t+'</li>').join('')}</ul></div>`;
+    let h = `<div class="panel"><h3>Ringkasan<small>${new Date().toLocaleString('id-ID',{dateStyle:'long',timeStyle:'short'})}</small></h3><ul class="vo-todo">${todo.map(t=>'<li>'+t+'</li>').join('')}</ul></div>`;
 
-    h += tabel('Posisi keuangan','dari Mei Mei',[['Keterangan'],['Jumlah','n']],[
+    h += tabel('Posisi keuangan','',[['Keterangan'],['Jumlah','n']],[
       ['Total penjualan (semua faktur)', rupiah(u.penjualan)],
       ['Total omset (faktur lunas)', rupiah(u.omset)],
       ['Total piutang', rupiah(u.piutang)],
@@ -4908,24 +4908,18 @@ document.getElementById('pengeluaran-table').addEventListener('click', async e=>
     return h;
   }
 
-  const bicara = [
-    ['Mei Mei', 67, 29, 'Saya kumpulkan omset, piutang, stok, hutang supplier, dan saldo.'],
-    ['Ciu Ciu', 80, 29, 'Saya cek penjualan per bulan, jatuh tempo, toko, dan stok.'],
-    ['Nathaniel', 25, 30, 'Saya ringkas jadi laporan untuk Bapak/Ibu.']
-  ];
+  const PESAN_RAPAT = 'Karyawan sedang diskusi untuk data penjualan';
 
   $('vo-meeting').addEventListener('click', async ()=>{
     if(!firestoreReady){ $('vo-status').textContent = 'Data belum termuat. Cek internet, lalu coba lagi.'; return; }
     const tombol = $('vo-meeting'), balon = $('vo-bubble');
     tombol.disabled = true;
     $('vo-report').innerHTML = '';
-    for(const [nama,x,y,teks] of bicara){
-      balon.style.left = x+'%'; balon.style.top = y+'%';
-      balon.innerHTML = `<b>${nama}</b><br>${teks}`;
-      balon.hidden = false;
-      $('vo-status').textContent = nama+': '+teks;
-      await new Promise(r=>setTimeout(r,2200));
-    }
+    balon.style.left = '50%'; balon.style.top = '30%';
+    balon.textContent = PESAN_RAPAT;
+    balon.hidden = false;
+    $('vo-status').textContent = PESAN_RAPAT;
+    await new Promise(r=>setTimeout(r,5000));
     balon.hidden = true;
     try{
       $('vo-report').innerHTML = laporan(analisa());
