@@ -949,6 +949,15 @@
             <label>Tanggal</label>
             <input type="date" id="p-tanggal">
           </div>
+          <div class="field">
+            <label>Kategori</label>
+            <select id="p-kategori">
+              <option value="">Pilih kategori</option>
+              <option>Biaya Operasional</option>
+              <option>Biaya Admin</option>
+              <option>Biaya Reward Toko</option>
+            </select>
+          </div>
           <div class="field" style="flex:2;">
             <label>Keterangan</label>
             <input type="text" id="p-keterangan">
@@ -962,12 +971,22 @@
       </div>
 
       <div class="panel">
+        <h3>Total per Kategori</h3>
+        <table>
+          <thead><tr><th>Kategori</th><th class="right">Total</th></tr></thead>
+          <tbody id="pengeluaran-kategori"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
         <div class="table-toolbar">
           <h3 style="margin:0;">Riwayat Pengeluaran</h3>
           <div class="tag" style="font-family:var(--mono);">Total: <b id="pengeluaran-total">Rp 0</b></div>
         </div>
+        <div id="pengeluaran-sheets" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;"></div>
+        <p id="pengeluaran-sheet-total" style="margin:0 0 12px;font-weight:700;"></p>
         <table>
-          <thead><tr><th>Tanggal</th><th>Keterangan</th><th class="right">Jumlah</th><th class="right">Aksi</th></tr></thead>
+          <thead><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th class="right">Jumlah</th><th class="right">Aksi</th></tr></thead>
           <tbody id="pengeluaran-table"></tbody>
         </table>
       </div>
@@ -4510,11 +4529,13 @@ document.getElementById('btn-add-pengeluaran').addEventListener('click', async (
   const tanggal = document.getElementById('p-tanggal').value || todayISO();
   const keterangan = document.getElementById('p-keterangan').value.trim();
   const jumlah = Number(document.getElementById('p-jumlah').value)||0;
-  if(!keterangan || jumlah<=0){ showToast('Isi keterangan dan jumlah dengan benar.', true); return; }
+  const kategori = document.getElementById('p-kategori').value;
+  if(!kategori || !keterangan || jumlah<=0){ showToast('Pilih kategori, lalu isi keterangan dan jumlah dengan benar.', true); return; }
 
-  expenses.push({id:uid(), tanggal, keterangan, jumlah, createdAt:Date.now()});
+  expenses.push({id:uid(), tanggal, kategori, keterangan, jumlah, createdAt:Date.now()});
   await saveKey('expenses', expenses);
   await adjustSaldoKas(-jumlah); // kas keluar untuk pengeluaran ini
+  document.getElementById('p-kategori').value='';
   document.getElementById('p-keterangan').value='';
   document.getElementById('p-jumlah').value='';
   document.getElementById('p-tanggal').value = todayISO();
@@ -4523,18 +4544,58 @@ document.getElementById('btn-add-pengeluaran').addEventListener('click', async (
   showToast('Pengeluaran tercatat.');
 });
 
+const KATEGORI_PENGELUARAN = ['Biaya Operasional','Biaya Admin','Biaya Reward Toko'];
+const TANPA_KATEGORI = 'Belum Diatur';
+let sheetPengeluaran = KATEGORI_PENGELUARAN[0];
+// Data lama tidak punya kategori: tetap dihitung, sebagai "Belum dikategorikan"
+function kategoriPengeluaran(x){
+  const k = x.kategori==='Biaya BBM dan Ongkir' ? 'Biaya Operasional' : x.kategori; // nama lama
+  return KATEGORI_PENGELUARAN.includes(k) ? k : TANPA_KATEGORI;
+}
+
 function renderPengeluaranTable(){
-  const list = [...expenses].sort((a,b)=> (b.tanggal||'').localeCompare(a.tanggal||'') || (b.createdAt-a.createdAt));
+  const jumlahBelum = expenses.filter(e=>kategoriPengeluaran(e)===TANPA_KATEGORI).length;
+  if(sheetPengeluaran===TANPA_KATEGORI && !jumlahBelum) sheetPengeluaran = KATEGORI_PENGELUARAN[0];
+  const list = expenses.filter(e=>kategoriPengeluaran(e)===sheetPengeluaran)
+    .sort((a,b)=> (b.tanggal||'').localeCompare(a.tanggal||'') || (b.createdAt-a.createdAt));
+  document.getElementById('pengeluaran-sheets').innerHTML = [...KATEGORI_PENGELUARAN, ...(jumlahBelum?[TANPA_KATEGORI]:[])].map(k=>
+    `<button class="btn btn-sm ${k===sheetPengeluaran?'btn-dark':'btn-ghost'}" data-sheet="${k}">${k}${k===TANPA_KATEGORI?' ('+jumlahBelum+')':''}</button>`).join('');
+  document.getElementById('pengeluaran-sheet-total').textContent = 'Total '+sheetPengeluaran+': '+rupiah(list.reduce((s,e)=>s+e.jumlah,0));
   const tbody = document.getElementById('pengeluaran-table');
   tbody.innerHTML = list.length ? list.map(x=>`
     <tr>
       <td>${fmtDate(x.tanggal)}</td>
+      <td><select data-katexp="${x.id}">${[TANPA_KATEGORI, ...KATEGORI_PENGELUARAN].map(k=>
+        `<option value="${k===TANPA_KATEGORI?'':k}"${kategoriPengeluaran(x)===k?' selected':''}>${k}</option>`).join('')}</select></td>
       <td>${escapeHtml(x.keterangan)}</td>
       <td class="right num">${rupiah(x.jumlah)}</td>
       <td class="right"><button class="btn btn-danger btn-sm" data-delexp="${x.id}">Hapus</button></td>
-    </tr>`).join('') : `<tr class="empty-row"><td colspan="4">Belum ada pengeluaran.</td></tr>`;
-  document.getElementById('pengeluaran-total').textContent = rupiah(expenses.reduce((s,e)=>s+e.jumlah,0));
+    </tr>`).join('') : `<tr class="empty-row"><td colspan="5">Belum ada pengeluaran.</td></tr>`;
+  const total = expenses.reduce((s,e)=>s+e.jumlah,0);
+  document.getElementById('pengeluaran-total').textContent = rupiah(total);
+  const belumAda = expenses.some(e=>kategoriPengeluaran(e)===TANPA_KATEGORI);
+  document.getElementById('pengeluaran-kategori').innerHTML =
+    [...KATEGORI_PENGELUARAN, ...(belumAda?[TANPA_KATEGORI]:[])].map(k=>
+      `<tr><td>${k}</td><td class="right num">${rupiah(expenses.filter(e=>kategoriPengeluaran(e)===k).reduce((s,e)=>s+e.jumlah,0))}</td></tr>`).join('')
+    + `<tr><td><b>Total Keseluruhan</b></td><td class="right num"><b>${rupiah(total)}</b></td></tr>`;
 }
+document.getElementById('pengeluaran-sheets').addEventListener('click', e=>{
+  const b = e.target.closest('[data-sheet]');
+  if(!b) return;
+  sheetPengeluaran = b.dataset.sheet;
+  renderPengeluaranTable();
+});
+// Ganti kategori hanya mengubah label: jumlah dan Saldo Kas tidak disentuh
+document.getElementById('pengeluaran-table').addEventListener('change', async e=>{
+  const sel = e.target.closest('[data-katexp]');
+  if(!sel) return;
+  const x = expenses.find(x=>x.id===sel.dataset.katexp);
+  if(!x) return;
+  x.kategori = sel.value;
+  await saveKey('expenses', expenses);
+  renderPengeluaranTable();
+  showToast('Kategori disimpan.');
+});
 document.getElementById('pengeluaran-table').addEventListener('click', async e=>{
   const del = e.target.closest('[data-delexp]');
   if(del){
